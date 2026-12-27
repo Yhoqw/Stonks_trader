@@ -11,6 +11,7 @@ This is a simulation: it does not use live market data, connect to a broker, or 
 - A simulated portfolio with cash, share holdings, total value, and profit or loss.
 - Mouse and keyboard controls, plus optional click and background audio.
 - A window that scales its layout and opens within the available desktop area.
+- The Stonks logo as the desktop window icon and browser favicon.
 
 ## How the simulation works
 
@@ -58,7 +59,7 @@ Install Pygbag, build the web package, and serve it over HTTP:
 
 ```bash
 python -m pip install pygbag
-python -m pygbag --build --title "Stonk Trader" .
+python -m pygbag --build --title "Stonk Trader" --icon Stonks.png .
 python -m http.server 8000 --directory build/web
 ```
 

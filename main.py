@@ -26,8 +26,25 @@ The technology used for this game is the Python game engine with libraries such
 
         Drawing: GraphRenderer uses Pygame lines, polygons, circles, rectangles, fonts, and surfaces to draw the chart.
 
-    Pyinstaller command to build the exe: 
-        python -m PyInstaller --clean --noconfirm --onefile --windowed --name StonkTrader --add-data "click3.wav;." --add-data "BossMain.wav;." main.py    
+Pyinstaller command to build the exe: 
+    python -m PyInstaller --clean --noconfirm --onefile --windowed --name StonkTrader --add-data "click3.wav;." --add-data "BossMain.wav;." main.py    
+
+To Do: 
+    Change up the colors by following a pallete
+    Change up the actual UX because it is awful
+    that includes like text sizes and box placements
+    Change up the graph because no labels, the key is not great, no grids, the colors are off
+
+    although this version was better than the Godot version this was also awful and the best version of this game might have 
+    been built in construct freaking 2. Also as far AI coding assistants go Copilot might just be the worst, ChatGPT generates
+    some god awful boiler plate code but thats why I know not to ever actually use it for game dev. I think opencode has been my
+    go to with some consultation with claude. I used Warp for a second there and I liked it when it didnt run out of tokens. Yeah
+    now I remember I used the gemini CLI tool quite often and it wasnt bad. BTW I have a machines exam tommorow which I should 
+    study for but now I fell into a rabbit hole of fixing one of my old projects. I think I made this in the summer of my first
+    year. Uni really went to shi@ man! My roommate just told me he dreamt of my father catching him on instagram. If you read this
+    comment, if anyone at all just like give a comment on the game itch page that you read this rambling or offer me a job both
+    works, Ive got experience in embedded systemsm, buisness management software engineering and robotics. A flood detection system
+    design that I worked on recently aquired like 25,000 dollars off a grant from the Aletheia Climate Prize.
 """
 
 # Initialize Pygame
@@ -113,6 +130,11 @@ class Stock:
             self.last_update = current_time
 
 class Portfolio:
+    """Class representing the player's portfolio, including cash and stock holdings.
+    
+    Params:
+        initial_cash (float): The initial amount of cash in the portfolio.
+    """
     def __init__(self, initial_cash=INITIAL_CASH):
         self.cash = initial_cash
         self.holdings = {}  # {symbol: quantity}
@@ -304,6 +326,9 @@ class StockTradingGame:
         self.scale_x = window_size[0] / SCREEN_WIDTH
         self.scale_y = window_size[1] / SCREEN_HEIGHT
         self.ui_scale = min(self.scale_x, self.scale_y)
+        asset_dir = os.path.dirname(os.path.abspath(__file__))
+        icon = pygame.image.load(os.path.join(asset_dir, 'Stonks.png'))
+        pygame.display.set_icon(pygame.transform.scale(icon, (32, 32)))
         pygame.display.set_caption("STONKS TRADER")
         self.clock = pygame.time.Clock()
         self.font = pygame.font.Font(None, max(1, round(24 * self.ui_scale)))
@@ -312,7 +337,6 @@ class StockTradingGame:
         
         # Initialize sound
         pygame.mixer.init()
-        asset_dir = os.path.dirname(os.path.abspath(__file__))
         try:
             self.sounds = {
                 'click': pygame.mixer.Sound(os.path.join(asset_dir, 'click3.wav'))
