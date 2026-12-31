@@ -15,23 +15,21 @@ Size: 30.3 MB
 
 This is a stock market simulator game that allows users to trade stocks in real-time.
 The technology used for this game is the Python game engine with libraries such 
-    pygame:     game graphics, rendering, and native stock charts
-        Price simulation: Stock.update_price combines a random Gaussian price change with a trend, 
-                          then rounds the price and prevents it from dropping below $0.01.
 
-        Portfolio calculations: Portfolio uses multiplication and addition for trades and holdings value.
+Pyinstaller command to build the exe:     
+    
+    python -m PyInstaller --clean --noconfirm --onefile --windowed --name StonkTrader --add-data "click3.wav;." --add-data "BossMain.wav;." main.py
 
-        Chart calculations: GraphRenderer.render_stock_chart maps prices to pixel coordinates and calculates 
-                            the 20-point moving average with sum(...)/20.
-
-        Drawing: GraphRenderer uses Pygame lines, polygons, circles, rectangles, fonts, and surfaces to draw the chart.
-
-Pyinstaller command to build the exe: 
-    python -m PyInstaller --clean --noconfirm --onefile --windowed --name StonkTrader --add-data "click3.wav;." --add-data "BossMain.wav;." main.py    
+    --clean: clears PyInstaller’s cached build files before building.
+    --noconfirm: overwrites existing output without asking.
+    --onefile: packages the app into a single EXE. It extracts its contents when launched, so startup can take a little longer.
+    --windowed: doesn’t open a console window alongside the game.
+    --name StonkTrader: names the EXE StonkTrader.exe.
+    --icon "Stonks.ico": sets the Windows EXE’s icon.
+    --add-data "source;destination": bundles a non-code file. The semicolon is PyInstaller’s Windows separator.
+    main.py: the script PyInstaller packages.
 
 To Do: 
-    Change up the colors by following a pallete
-    Change up the actual UX because it is awful
     that includes like text sizes and box placements
     Change up the graph because no labels, the key is not great, no grids, the colors are off
 
@@ -44,7 +42,14 @@ To Do:
     year. Uni really went to shi@ man! My roommate just told me he dreamt of my father catching him on instagram. If you read this
     comment, if anyone at all just like give a comment on the game itch page that you read this rambling or offer me a job both
     works, Ive got experience in embedded systemsm, buisness management software engineering and robotics. A flood detection system
-    design that I worked on recently aquired like 25,000 dollars off a grant from the Aletheia Climate Prize.
+    design that I worked on recently acquired like 25,000 dollars off a grant from the Aletheia Climate Prize.
+
+    Asked Claude for some references to other stock trading games and further research
+    Link to Claude chat: https://claude.ai/share/83cb35e9-30e5-40a0-8701-391c8ca8bd3f
+
+    STONKS-9800: retro terminal, CRT filter, kind of finance bro simulator, gambling mini games
+    Wall Street Raider: Hard Core Wall street trading simulator 
+    Space Warlord Organ Trading Simulator: Not remotely similar in premise but its probably the most popular
 """
 
 # Initialize Pygame
@@ -69,6 +74,30 @@ LIGHT_GRAY = (200, 200, 200)
 DARK_GRAY = (64, 64, 64)
 YELLOW = (255, 255, 0)
 ORANGE = (255, 165, 0)
+
+# Dashboard palette
+BACKGROUND = (15, 27, 47)
+PANEL = (28, 45, 73)
+PANEL_SELECTED = (52, 73, 110)
+TEXT = (239, 244, 252)
+MUTED_TEXT = (151, 167, 191)
+BORDER = (41, 59, 88)
+ACCENT = (255, 195, 77)
+POSITIVE = (99, 194, 249)
+NEGATIVE = (255, 137, 96)
+GRID = (45, 64, 94)
+
+# Dashboard layout uses the 1400x900 logical coordinate space.
+MARKET_PANEL = (20, 90, 360, 790)
+CHART_PANEL = (397, 90, 650, 552)
+TRADE_PANEL = (1060, 90, 320, 552)
+HOLDINGS_PANEL = (397, 656, 983, 212)
+MARKET_ROW = (28, 151, 344, 78)
+MARKET_ROW_SPACING = 84
+BUY_BUTTON = (1085, 150, 135, 50)
+SELL_BUTTON = (1232, 150, 130, 50)
+QUANTITY_FIELD = (1085, 250, 277, 52)
+TRADE_BUTTON = (1085, 435, 277, 60)
 
 class Stock:
     """Generic class used for all stocks in the game
@@ -192,23 +221,22 @@ class GraphRenderer:
         self.height = height
         self.scale = min(width / 700, height / 400)
         self.surface = pygame.Surface((width, height), pygame.SRCALPHA)
-        self.title_font = pygame.font.Font(None, max(1, round(26 * self.scale)))
         self.label_font = pygame.font.Font(None, max(1, round(22 * self.scale)))
         self.small_font = pygame.font.Font(None, max(1, round(18 * self.scale)))
 
     def render_stock_chart(self, stock):
-        self.surface.fill(WHITE)
+        self.surface.fill(PANEL)
 
         if len(stock.price_history) < 2:
-            text = self.label_font.render('Insufficient data', True, DARK_GRAY)
+            text = self.label_font.render('Collecting price history...', True, MUTED_TEXT)
             self.surface.blit(text, text.get_rect(center=(self.width // 2, self.height // 2)))
             return self.surface
 
         left, right, top, bottom = (
-            round(65 * self.scale),
-            round(20 * self.scale),
-            round(45 * self.scale),
-            round(45 * self.scale),
+            round(80 * self.scale),
+            round(24 * self.scale),
+            round(155 * self.scale),
+            round(42 * self.scale),
         )
         plot_left = left
         plot_right = self.width - right
@@ -216,10 +244,6 @@ class GraphRenderer:
         plot_bottom = self.height - bottom
         plot_width = plot_right - plot_left
         plot_height = plot_bottom - plot_top
-
-        title = self.title_font.render(f'{stock.symbol} - {stock.name}', True, BLACK)
-        title_x = (self.width - title.get_width()) // 2
-        self.surface.blit(title, (title_x, round(8 * self.scale)))
 
         prices = stock.price_history
         min_price = min(prices)
@@ -237,30 +261,30 @@ class GraphRenderer:
         for i in range(6):
             y = plot_top + (i / 5) * plot_height
             pygame.draw.line(
-                self.surface, (220, 220, 220), (plot_left, int(y)), (plot_right, int(y)),
+                self.surface, GRID, (plot_left, int(y)), (plot_right, int(y)),
                 max(1, round(self.scale)),
             )
             value = max_price - (i / 5) * price_range
-            label = self.small_font.render(f'${value:.2f}', True, DARK_GRAY)
+            label = self.small_font.render(f'${value:.2f}', True, MUTED_TEXT)
             self.surface.blit(label, (plot_left - label.get_width() - round(5 * self.scale), int(y) - label.get_height() // 2))
 
         if len(stock.timestamps) == len(prices):
             for i in range(6):
                 index = round(i / 5 * (len(prices) - 1))
                 x = plot_left + (i / 5) * plot_width
-                label = self.small_font.render(stock.timestamps[index].strftime('%H:%M:%S'), True, DARK_GRAY)
+                label = self.small_font.render(stock.timestamps[index].strftime('%H:%M:%S'), True, MUTED_TEXT)
                 self.surface.blit(label, (int(x) - label.get_width() // 2, plot_bottom + round(8 * self.scale)))
 
         line_points = [point(i, price) for i, price in enumerate(prices)]
         fill_points = [(plot_left, plot_bottom), *line_points, (plot_right, plot_bottom)]
         area = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-        pygame.draw.polygon(area, (173, 216, 230, 95), fill_points)
+        pygame.draw.polygon(area, (*POSITIVE, 28), fill_points)
         self.surface.blit(area, (0, 0))
         axis_width = max(1, round(self.scale))
-        pygame.draw.line(self.surface, BLACK, (plot_left, plot_top), (plot_left, plot_bottom), axis_width)
-        pygame.draw.line(self.surface, BLACK, (plot_left, plot_bottom), (plot_right, plot_bottom), axis_width)
+        pygame.draw.line(self.surface, BORDER, (plot_left, plot_top), (plot_left, plot_bottom), axis_width)
+        pygame.draw.line(self.surface, BORDER, (plot_left, plot_bottom), (plot_right, plot_bottom), axis_width)
         if len(line_points) > 1:
-            pygame.draw.lines(self.surface, BLUE, False, line_points, max(1, round(2 * self.scale)))
+            pygame.draw.lines(self.surface, POSITIVE, False, line_points, max(1, round(2 * self.scale)))
 
         if len(prices) >= 20:
             ma_points = []
@@ -268,43 +292,31 @@ class GraphRenderer:
                 average = sum(prices[i - 19:i + 1]) / 20
                 ma_points.append(point(i, average))
             if len(ma_points) > 1:
-                pygame.draw.lines(self.surface, RED, False, ma_points, max(1, round(2 * self.scale)))
-
-        if len(prices) > 1:
-            change = prices[-1] - prices[-2]
-            change_percent = (change / prices[-2]) * 100 if prices[-2] else 0
-            change_text = f'Change: {change:+.2f} ({change_percent:+.1f}%)'
-            change_color = (0, 160, 0) if change >= 0 else RED
-            text = self.small_font.render(change_text, True, change_color)
-            text_rect = text.get_rect(topleft=(plot_left + round(8 * self.scale), plot_top + round(8 * self.scale)))
-            background = text_rect.inflate(round(8 * self.scale), round(6 * self.scale))
-            pygame.draw.rect(self.surface, WHITE, background)
-            pygame.draw.rect(self.surface, LIGHT_GRAY, background, 1)
-            self.surface.blit(text, text_rect)
+                pygame.draw.lines(self.surface, ACCENT, False, ma_points, max(1, round(2 * self.scale)))
 
         legend_y = plot_top + round(8 * self.scale)
         pygame.draw.line(
-            self.surface, BLUE,
+            self.surface, POSITIVE,
             (plot_right - round(130 * self.scale), legend_y),
             (plot_right - round(110 * self.scale), legend_y),
             max(1, round(2 * self.scale)),
         )
-        price_label = self.small_font.render('Price', True, BLACK)
+        price_label = self.small_font.render('Price', True, MUTED_TEXT)
         self.surface.blit(price_label, (plot_right - round(104 * self.scale), legend_y - round(8 * self.scale)))
         if len(prices) >= 20:
             pygame.draw.line(
-                self.surface, RED,
+                self.surface, ACCENT,
                 (plot_right - round(65 * self.scale), legend_y),
                 (plot_right - round(45 * self.scale), legend_y),
                 max(1, round(2 * self.scale)),
             )
-            ma_label = self.small_font.render('MA', True, BLACK)
+            ma_label = self.small_font.render('MA', True, MUTED_TEXT)
             self.surface.blit(ma_label, (plot_right - round(39 * self.scale), legend_y - round(8 * self.scale)))
 
         current_point = point(len(prices) - 1, prices[-1])
         radius = max(1, round(5 * self.scale))
-        pygame.draw.circle(self.surface, YELLOW, current_point, radius)
-        pygame.draw.circle(self.surface, BLUE, current_point, radius, max(1, round(2 * self.scale)))
+        pygame.draw.circle(self.surface, ACCENT, current_point, radius)
+        pygame.draw.circle(self.surface, POSITIVE, current_point, radius, max(1, round(2 * self.scale)))
 
         return self.surface
 
@@ -334,6 +346,7 @@ class StockTradingGame:
         self.font = pygame.font.Font(None, max(1, round(24 * self.ui_scale)))
         self.small_font = pygame.font.Font(None, max(1, round(18 * self.ui_scale)))
         self.large_font = pygame.font.Font(None, max(1, round(32 * self.ui_scale)))
+        self.price_font = pygame.font.Font(None, max(1, round(42 * self.ui_scale)))
         
         # Initialize sound
         pygame.mixer.init()
@@ -375,23 +388,19 @@ class StockTradingGame:
         self.transaction_mode = "BUY"  # BUY or SELL
         
         # Graph renderer
-        self.graph_renderer = GraphRenderer(
-            max(1, round(700 * self.scale_x)),
-            max(1, round(400 * self.scale_y)),
-        )
+        self.graph_area = self.scaled_rect(CHART_PANEL)
+        self.graph_renderer = GraphRenderer(*self.graph_area.size)
         self.graph_surface = None
         
         # UI elements
         self.buttons = {
-            'buy': self.scaled_rect((50, 750, 80, 40)),
-            'sell': self.scaled_rect((140, 750, 80, 40)),
+            'buy': self.scaled_rect(BUY_BUTTON),
+            'sell': self.scaled_rect(SELL_BUTTON),
         }
         
-        self.quantity_input_rect = self.scaled_rect((50, 800, 200, 30))
+        self.quantity_input_rect = self.scaled_rect(QUANTITY_FIELD)
+        self.trade_button_rect = self.scaled_rect(TRADE_BUTTON)
         
-        # Graph area
-        self.graph_area = self.scaled_rect((450, 50, 700, 400))
-
         # Message system
         self.message = ""
         self.message_timer = 0
@@ -409,6 +418,13 @@ class StockTradingGame:
     def blit(self, surface, position):
         self.screen.blit(surface, self.scaled_point(position))
 
+    def draw_text(self, text, position, font=None, color=TEXT, align="topleft"):
+        surface = (font or self.font).render(str(text), True, color)
+        rect = surface.get_rect()
+        setattr(rect, align, self.scaled_point(position))
+        self.screen.blit(surface, rect)
+        return rect
+
     def draw_rect(self, color, rect, width=0, border_radius=0):
         pygame.draw.rect(
             self.screen,
@@ -418,193 +434,253 @@ class StockTradingGame:
             border_radius=round(border_radius * self.ui_scale),
         )
 
+    def draw_card(self, rect, color=PANEL):
+        self.draw_rect(color, rect, border_radius=14)
+        self.draw_rect(BORDER, rect, width=1, border_radius=14)
+
     def draw_stock_list(self):
-        # Stock list background
-        self.draw_rect(LIGHT_GRAY, (20, 50, 400, 650))
-        self.draw_rect(BLACK, (20, 50, 400, 650), 2)
-        
-        title = self.large_font.render("STOCK MARKET", True, BLACK)
-        self.blit(title, (30, 60))
-        
-        # Column headers
-        headers = ["Symbol", "Price", "Change", "Holdings"]
-        header_x = [30, 140, 250, 330]
-        for i, header in enumerate(headers):
-            text = self.font.render(header, True, BLACK)
-            self.blit(text, (header_x[i], 100))
-        
-        # Stock entries
-        for i, stock in enumerate(self.stocks):
-            y = 130 + i * 65
-            
-            # Highlight selected stock
-            if i == self.selected_stock:
-                self.draw_rect(YELLOW, (25, y-5, 390, 60))
-            
-            # Stock symbol
-            symbol_text = self.font.render(stock.symbol, True, BLACK)
-            self.blit(symbol_text, (30, y))
-            
-            # Stock name
-            name_text = self.small_font.render(stock.name[:20], True, DARK_GRAY)
-            self.blit(name_text, (30, y + 25))
-            
-            # Current price
-            price_text = self.font.render(f"${stock.price:.2f}", True, BLACK)
-            self.blit(price_text, (140, y))
-            
-            # Price change
-            if len(stock.price_history) > 1:
-                change = stock.price - stock.price_history[-2]
-                change_percent = (change / stock.price_history[-2]) * 100
-                change_color = GREEN if change >= 0 else RED
-                change_text = f"{change:+.2f}"
-                change_percent_text = f"({change_percent:+.1f}%)"
-                
-                change_surface = self.small_font.render(change_text, True, change_color)
-                self.blit(change_surface, (250, y + 5))
-                
-                percent_surface = self.small_font.render(change_percent_text, True, change_color)
-                self.blit(percent_surface, (250, y + 20))
-            
-            # Holdings
-            holdings = self.portfolio.holdings.get(stock.symbol, 0)
-            if holdings > 0:
-                holdings_text = self.font.render(str(holdings), True, BLUE)
-                self.blit(holdings_text, (330, y))
-                
-                # Holdings value
-                value = holdings * stock.price
-                value_text = self.small_font.render(f"${value:.0f}", True, BLUE)
-                self.blit(value_text, (330, y + 20))
+        self.draw_card(MARKET_PANEL)
+        panel_x, panel_y, _, _ = MARKET_PANEL
+        self.draw_text("Market", (panel_x + 20, panel_y + 22), self.large_font)
+
+        row_x, first_row_y, row_width, row_height = MARKET_ROW
+        for index, stock in enumerate(self.stocks):
+            row_y = first_row_y + index * MARKET_ROW_SPACING
+            row = (row_x, row_y, row_width, row_height)
+            selected = index == self.selected_stock
+            if selected:
+                self.draw_rect(PANEL_SELECTED, row, border_radius=8)
+                self.draw_rect(ACCENT, (row_x, row_y, 4, row_height), border_radius=2)
+
+            previous = stock.price_history[-2] if len(stock.price_history) > 1 else stock.price
+            change_percent = ((stock.price - previous) / previous * 100) if previous else 0
+            change_color = POSITIVE if change_percent >= 0 else NEGATIVE
+            direction = "+" if change_percent >= 0 else "-"
+            change_text = f"{direction} {abs(change_percent):.1f}%"
+
+            self.draw_text(
+                stock.symbol,
+                (row_x + 16, row_y + row_height // 2),
+                self.font,
+                TEXT,
+                align="midleft",
+            )
+            self.draw_text(
+                f"${stock.price:,.2f}",
+                (row_x + 176, row_y + row_height // 2),
+                self.font,
+                TEXT,
+                align="midright",
+            )
+            self.draw_text(
+                change_text,
+                (row_x + row_width - 14, row_y + row_height // 2),
+                self.small_font,
+                change_color,
+                align="midright",
+            )
     
     def draw_graph(self):
         stock = self.stocks[self.selected_stock]
+        self.draw_card(CHART_PANEL)
         self.graph_surface = self.graph_renderer.render_stock_chart(stock)
         self.screen.blit(self.graph_surface, (self.graph_area.x, self.graph_area.y))
-        pygame.draw.rect(self.screen, BLACK, self.graph_area, max(1, round(2 * self.ui_scale)))    # Draw graph border
+        pygame.draw.rect(
+            self.screen,
+            BORDER,
+            self.graph_area,
+            max(1, round(self.ui_scale)),
+            border_radius=round(14 * self.ui_scale),
+        )
+
+        panel_x, panel_y, _, _ = CHART_PANEL
+        self.draw_text(
+            f"{stock.symbol}, {stock.name}",
+            (panel_x + 24, panel_y + 22),
+            self.large_font,
+        )
+        self.draw_text(
+            f"${stock.price:,.2f}",
+            (panel_x + 24, panel_y + 61),
+            self.price_font,
+        )
+
+        previous = stock.price_history[-2] if len(stock.price_history) > 1 else stock.price
+        change = stock.price - previous
+        change_percent = (change / previous * 100) if previous else 0
+        change_color = POSITIVE if change >= 0 else NEGATIVE
+        direction = "+" if change >= 0 else "-"
+        self.draw_text(
+            f"{direction} {abs(change):.2f} ({abs(change_percent):.1f}%)",
+            (panel_x + 225, panel_y + 82),
+            self.font,
+            change_color,
+            align="midleft",
+        )
+        self.draw_text(
+            "Price",
+            (panel_x + CHART_PANEL[2] - 24, panel_y + 36),
+            self.small_font,
+            MUTED_TEXT,
+            align="topright",
+        )
+
+    def draw_dashboard_header(self):
+        self.draw_text("Stonks Trader", (24, 24), self.large_font, ACCENT)
+
+        total_value = self.portfolio.get_portfolio_value(self.stocks)
+        profit_loss = total_value - INITIAL_CASH
+        return_percent = profit_loss / INITIAL_CASH * 100
+        profit_color = POSITIVE if profit_loss >= 0 else NEGATIVE
+
+        stats = (
+            ("Cash", f"${self.portfolio.cash:,.2f}", TEXT),
+            ("Portfolio value", f"${total_value:,.2f}", TEXT),
+            ("Profit / loss", f"${profit_loss:+,.2f} ({return_percent:+.1f}%)", profit_color),
+        )
+        for index, (label, value, color) in enumerate(stats):
+            x = 720 + index * 235
+            self.draw_text(label, (x, 18), self.small_font, MUTED_TEXT)
+            self.draw_text(value, (x, 42), self.font, color)
     
     def draw_portfolio_info(self):
-        # Portfolio background
-        self.draw_rect(LIGHT_GRAY, (450, 480, 700, 180))
-        self.draw_rect(BLACK, (450, 480, 700, 180), 2)
-        
-        # Portfolio title
-        title = self.large_font.render("PORTFOLIO SUMMARY", True, BLACK)
-        self.blit(title, (460, 490))
-        
-        # Cash
-        cash_text = self.font.render(f"Cash Available: ${self.portfolio.cash:,.2f}", True, BLACK)
-        self.blit(cash_text, (460, 530))
-        
-        # Total portfolio value
-        total_value = self.portfolio.get_portfolio_value(self.stocks)
-        total_text = self.font.render(f"Total Portfolio Value: ${total_value:,.2f}", True, BLACK)
-        self.blit(total_text, (460, 560))
-        
-        # Profit/Loss
-        profit_loss = total_value - INITIAL_CASH 
-        profit_color = GREEN if profit_loss >= 0 else RED
-        profit_text = self.font.render(f"Profit/Loss: ${profit_loss:+,.2f}", True, profit_color)
-        self.blit(profit_text, (460, 590))
-        
-        # Return percentage
-        return_percent = (profit_loss / INITIAL_CASH) * 100
-        return_text = self.font.render(f"Return: {return_percent:+.1f}%", True, profit_color)
-        self.blit(return_text, (460, 620))
-        
-        # Holdings summary
-        holdings_x = 750
-        holdings_y = 530
-        holdings_title = self.font.render("Current Holdings:", True, BLACK)
-        self.blit(holdings_title, (holdings_x, 500))
-        
+        self.draw_card(HOLDINGS_PANEL)
+        panel_x, panel_y, panel_width, _ = HOLDINGS_PANEL
+        self.draw_text("Your holdings", (panel_x + 24, panel_y + 22), self.large_font)
+
         if not self.portfolio.holdings:
-            no_holdings_text = self.small_font.render("No holdings", True, GRAY)
-            self.blit(no_holdings_text, (holdings_x, holdings_y))
-        else:
-            row = 0
-            for symbol, quantity in self.portfolio.holdings.items():
-                if row >= 5:  # Limit display to 5 rows
-                    break
-                for stock in self.stocks:
-                    if stock.symbol == symbol:
-                        value = quantity * stock.price
-                        holding_text = f"{symbol}: {quantity} shares"
-                        value_text = f"Value: ${value:,.0f}"
-                        
-                        holding_surface = self.small_font.render(holding_text, True, BLACK)
-                        value_surface = self.small_font.render(value_text, True, BLUE)
-                        
-                        self.blit(holding_surface, (holdings_x, holdings_y + row * 25))
-                        self.blit(value_surface, (holdings_x, holdings_y + row * 25 + 12))
-                        break
-                row += 1
+            self.draw_text(
+                "No shares yet. Pick a stock, enter a quantity and buy.",
+                (panel_x + 24, panel_y + 82),
+                self.small_font,
+                MUTED_TEXT,
+            )
+            return
+
+        stocks_by_symbol = {stock.symbol: stock for stock in self.stocks}
+        columns = 4
+        column_width = (panel_width - 48) // columns
+        for index, (symbol, quantity) in enumerate(self.portfolio.holdings.items()):
+            stock = stocks_by_symbol.get(symbol)
+            if stock is None:
+                continue
+            column = index % columns
+            row = index // columns
+            x = panel_x + 24 + column * column_width
+            y = panel_y + 78 + row * 48
+            self.draw_text(f"{symbol}  {quantity} shares", (x, y), self.small_font, TEXT)
+            self.draw_text(
+                f"${quantity * stock.price:,.2f}",
+                (x, y + 22),
+                self.small_font,
+                POSITIVE,
+            )
     
     def draw_trading_interface(self):
-        # Trading interface background
-        self.draw_rect(LIGHT_GRAY, (20, 720, 400, 150))
-        self.draw_rect(BLACK, (20, 720, 400, 150), 2)
-        
-        # Selected stock info
+        self.draw_card(TRADE_PANEL)
         stock = self.stocks[self.selected_stock]
-        stock_info = f"Trading: {stock.symbol} @ ${stock.price:.2f}"
-        info_surface = self.font.render(stock_info, True, BLACK)
-        self.blit(info_surface, (30, 730))
-        
-        # Transaction cost calculation
-        if self.quantity_input and self.quantity_input.isdigit():
-            quantity = int(self.quantity_input)
-            cost = quantity * stock.price
-            cost_text = f"Total Cost: ${cost:,.2f}"
-            cost_surface = self.small_font.render(cost_text, True, BLACK)
-            self.blit(cost_surface, (250, 730))
-        
-        # Buttons
+        panel_x, panel_y, _, _ = TRADE_PANEL
+        self.draw_text(f"Trade {stock.symbol}", (panel_x + 24, panel_y + 22), self.large_font)
+
         for button_name, rect in self.buttons.items():
-            color = GRAY
-            if button_name == self.transaction_mode.lower():
-                color = GREEN if button_name == 'buy' else RED
-            
+            active = button_name.upper() == self.transaction_mode
+            color = ACCENT if active and button_name == "buy" else (
+                NEGATIVE if active else PANEL_SELECTED
+            )
             pygame.draw.rect(self.screen, color, rect)
-            pygame.draw.rect(self.screen, BLACK, rect, max(1, round(2 * self.ui_scale)))
-            
-            text = self.font.render(button_name.upper(), True, BLACK)
+            pygame.draw.rect(self.screen, BORDER, rect, max(1, round(self.ui_scale)), border_radius=round(8 * self.ui_scale))
+
+            text_color = BACKGROUND if active else TEXT
+            text = self.font.render(button_name.title(), True, text_color)
             text_rect = text.get_rect(center=rect.center)
             self.screen.blit(text, text_rect)
-        
-        # Quantity input
-        input_color = WHITE if self.input_active else LIGHT_GRAY
-        pygame.draw.rect(self.screen, input_color, self.quantity_input_rect)
-        pygame.draw.rect(self.screen, BLACK, self.quantity_input_rect, max(1, round(2 * self.ui_scale)))
-        
-        # Input text
-        input_text = self.font.render(self.quantity_input, True, BLACK)
-        self.screen.blit(input_text, (self.quantity_input_rect.x + round(5 * self.scale_x), self.quantity_input_rect.y + round(5 * self.scale_y)))
-        
-        # Cursor
-        if self.input_active:
-            cursor_x = self.quantity_input_rect.x + round(5 * self.scale_x) + input_text.get_width()
-            pygame.draw.line(self.screen, BLACK, 
-                           (cursor_x, self.quantity_input_rect.y + round(5 * self.scale_y)),
-                           (cursor_x, self.quantity_input_rect.y + round(20 * self.scale_y)),
-                           max(1, round(2 * self.ui_scale)))
 
-    def set_message(self, text, color=BLACK):
+        self.draw_text("Quantity", (panel_x + 24, panel_y + 130), self.small_font, MUTED_TEXT)
+        field_color = POSITIVE if self.input_active else BORDER
+        pygame.draw.rect(self.screen, BACKGROUND, self.quantity_input_rect, border_radius=round(8 * self.ui_scale))
+        pygame.draw.rect(
+            self.screen,
+            field_color,
+            self.quantity_input_rect,
+            max(1, round(2 * self.ui_scale)),
+            border_radius=round(8 * self.ui_scale),
+        )
+        input_text = self.font.render(self.quantity_input or "1", True, TEXT if self.quantity_input else MUTED_TEXT)
+        self.screen.blit(
+            input_text,
+            (
+                self.quantity_input_rect.x + round(14 * self.scale_x),
+                self.quantity_input_rect.y + round(12 * self.scale_y),
+            ),
+        )
+
+        if self.input_active:
+            cursor_x = self.quantity_input_rect.x + round(14 * self.scale_x) + input_text.get_width()
+            pygame.draw.line(
+                self.screen,
+                TEXT,
+                (cursor_x, self.quantity_input_rect.y + round(10 * self.scale_y)),
+                (cursor_x, self.quantity_input_rect.y + self.quantity_input_rect.height - round(10 * self.scale_y)),
+                max(1, round(2 * self.ui_scale)),
+            )
+
+        quantity = int(self.quantity_input) if self.quantity_input.isdigit() else 0
+        total_cost = quantity * stock.price
+        cash_after = (
+            self.portfolio.cash - total_cost
+            if self.transaction_mode == "BUY"
+            else self.portfolio.cash + total_cost
+        )
+        detail_rows = (
+            ("Price per share", f"${stock.price:,.2f}"),
+            ("Total cost", f"${total_cost:,.2f}"),
+            ("Cash after", f"${cash_after:,.2f}"),
+        )
+        for index, (label, value) in enumerate(detail_rows):
+            y = panel_y + 230 + index * 34
+            self.draw_text(label, (panel_x + 24, y), self.small_font, MUTED_TEXT)
+            self.draw_text(value, (panel_x + 294, y), self.font, TEXT, align="topright")
+
+        button_color = ACCENT if self.transaction_mode == "BUY" else NEGATIVE
+        pygame.draw.rect(self.screen, button_color, self.trade_button_rect, border_radius=round(9 * self.ui_scale))
+        pygame.draw.rect(
+            self.screen,
+            BORDER,
+            self.trade_button_rect,
+            max(1, round(self.ui_scale)),
+            border_radius=round(9 * self.ui_scale),
+        )
+        action = "Buy" if self.transaction_mode == "BUY" else "Sell"
+        button_text = f"{action} {quantity} {stock.symbol}" if quantity else f"{action} {stock.symbol}"
+        self.draw_text(
+            button_text,
+            (TRADE_BUTTON[0] + TRADE_BUTTON[2] // 2, TRADE_BUTTON[1] + TRADE_BUTTON[3] // 2),
+            self.font,
+            BACKGROUND,
+            align="center",
+        )
+        self.draw_text("or press Enter", (panel_x + 24, panel_y + 430), self.small_font, MUTED_TEXT)
+
+    def set_message(self, text, color=TEXT):
         self.message = text
         self.message_color = color
         self.message_timer = time.time() + self.MESSAGE_DURATION
 
     def display_message(self):
         if self.message and time.time() < self.message_timer:
-            message_surface = self.large_font.render(self.message, True, self.message_color)
+            message_surface = self.font.render(self.message, True, self.message_color)
             message_rect = message_surface.get_rect(
-                center=(self.screen.get_width() // 2, self.screen.get_height() - round(50 * self.scale_y))
+                center=self.scaled_point((SCREEN_WIDTH // 2, SCREEN_HEIGHT - 45))
             )
-            # Add a background rectangle for better visibility
-            bg_rect = message_rect.inflate(round(20 * self.scale_x), round(10 * self.scale_y))
-            pygame.draw.rect(self.screen, LIGHT_GRAY, bg_rect, border_radius=round(5 * self.ui_scale))
-            pygame.draw.rect(self.screen, BLACK, bg_rect, max(1, round(2 * self.ui_scale)), border_radius=round(5 * self.ui_scale))
+            background = message_rect.inflate(round(24 * self.scale_x), round(14 * self.scale_y))
+            pygame.draw.rect(self.screen, PANEL_SELECTED, background, border_radius=round(8 * self.ui_scale))
+            pygame.draw.rect(
+                self.screen,
+                BORDER,
+                background,
+                max(1, round(self.ui_scale)),
+                border_radius=round(8 * self.ui_scale),
+            )
             self.screen.blit(message_surface, message_rect)
         else:
             self.message = "" # Clear message if time is up
@@ -613,7 +689,10 @@ class StockTradingGame:
     def handle_click(self, pos):
         # Check stock selection
         for i in range(len(self.stocks)):
-            stock_rect = self.scaled_rect((25, 125 + i * 65, 390, 60))
+            row_x, row_y, row_width, row_height = MARKET_ROW
+            stock_rect = self.scaled_rect(
+                (row_x, row_y + i * MARKET_ROW_SPACING, row_width, row_height)
+            )
             if stock_rect.collidepoint(pos):
                 if self.selected_stock != i:
                     self.sounds['click'].play()
@@ -634,12 +713,17 @@ class StockTradingGame:
                     self.transaction_mode = 'SELL'
                     self.set_message("Ready to SELL", RED)
                 return
+
+        if self.trade_button_rect.collidepoint(pos):
+            self.sounds['click'].play()
+            self.execute_transaction()
+            return
         
         # Check quantity input
         if self.quantity_input_rect.collidepoint(pos):
             self.sounds['click'].play()
             self.input_active = True
-            self.set_message("Enter quantity", BLACK)
+            self.set_message("Enter quantity", TEXT)
         else:
             self.input_active = False
     
@@ -720,7 +804,8 @@ class StockTradingGame:
                 stock.update_price()
             
             # Draw everything
-            self.screen.fill(WHITE)
+            self.screen.fill(BACKGROUND)
+            self.draw_dashboard_header()
             self.draw_stock_list()
             self.draw_graph()
             self.draw_portfolio_info()

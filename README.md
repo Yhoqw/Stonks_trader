@@ -1,17 +1,33 @@
 # Stonk Trader
 
-Stonk Trader is a single-player desktop stock-trading simulator built with Python and Pygame. It generates fictional stock price movements, displays their recent history, and lets you practice buying and selling shares with a simulated portfolio.
+Author: Yazdan Ali Khan
+Size: 30.3 MB
 
-This is a simulation: it does not use live market data, connect to a broker, or provide financial advice.
+This is a stock market simulator game that allows users to trade stocks in real-time.
+The technology used for this game is the Python game engine with libraries such as pygame
+
+## Thoughts
+
+Although this version was better than the Godot version this was also awful and the best version of this game might have 
+been built in Construct freaking 2. Also as far AI coding assistants go Copilot might just be the worst, ChatGPT generates
+some god awful boiler plate code but thats why I know not to ever actually use it for game dev. I think opencode has been my
+go to with some consultation with claude. I used Warp for a second there and I liked it when it didnt run out of tokens. Yeah
+now I remember I used the gemini CLI tool quite often and it wasnt bad. BTW I have a machines exam tommorow which I should 
+study for but now I fell into a rabbit hole of fixing one of my old projects. I think I made this in the summer of my first
+year. My roommate just told me he dreamt of my father catching him on instagram (low key traumatized). If you read this
+comment, if anyone at all just like give a comment on the game's itch page that you have read this or offer me a job both
+works, Ive got experience in embedded systemsm, buisness management software engineering and robotics. A flood detection system
+design that I worked on recently aquired like 25,000 dollars off a grant from the Aletheia Climate Prize (look i am pitching myself to you!).
 
 ## Features
 
+![Stonk Trader gameplay window showing a live stock chart and trading controls](Screenshot%202026-12-31%20175304.png)
+
 - Eight selectable stocks with simulated prices that update once per second.
-- A live Pygame chart showing price history, a 20-period simple moving average, and the latest price change.
+- A live chart showing price history, a 20-period simple moving average, and the latest price change.
 - A simulated portfolio with cash, share holdings, total value, and profit or loss.
-- Mouse and keyboard controls, plus optional click and background audio.
-- A window that scales its layout and opens within the available desktop area.
-- The Stonks logo as the desktop window icon and browser favicon.
+- Mouse and keyboard controls, plus sound effects and background music.
+- A dark three-panel dashboard with a market watchlist, live chart, trade ticket, and holdings summary.
 
 ## How the simulation works
 
@@ -55,6 +71,8 @@ The resulting `dist/StonkTrader.exe` includes the Pygame runtime and both audio 
 
 ### Build and run in a browser
 
+These are the AIs instructions for me, I don't really know what they say I don't read AI slop, I only write it.
+
 Install Pygbag, build the web package, and serve it over HTTP:
 
 ```bash
@@ -81,6 +99,118 @@ Open `http://localhost:8000` in a browser. Serve the generated files over HTTP o
 - **Window sizing:** The game chooses a window size based on desktop dimensions and scales UI coordinates and font sizes to fit.
 - **Game loop:** An `asyncio` loop processes Pygame events, updates prices, renders the interface, and yields with `asyncio.sleep(0)`.
 
+## UML Diagrams
+
+### Class Diagram
+```mermaid
+classDiagram
+  class Stock {
+    +symbol : str 
+    +name : str 
+    +price : float 
+    +price_history : list 
+    +timestamps : list 
+    +last_update : list 
+    +volatility : float 
+    +trend : int
+    +trend_strength : float 
+    +update_price()
+  }
+  class Portfolio {
+    +cash : float 
+    +holdings : dict 
+    +transaction_history : list 
+    +buy_stock(stock, quantity) bool
+    +sell_stock(stock, quantity) bool
+    +get_portfolio_value(stocks) float
+  }
+  class GraphRenderer {
+    +width : int 
+    +height : int 
+    +scale : float 
+    +surface : Surface 
+    +title_font : Font 
+    +label_font : Font 
+    +small_font : Font 
+    +render_stock_chart(stock) Surface
+  }
+  class StockTradingGame {
+    +screen : Surface 
+    +scale : float 
+    +clock : Clock 
+    +font : Font
+    +sounds : dict 
+    +stocks : list 
+    +portfolio : Portfolio 
+    +selected_stock : int
+    +quantity_input : str 
+    +input_active : bool
+    +transaction_mode : str 
+    +graph_renderer : GraphRenderer 
+    +graph_surface : Surface 
+    +buttons : dict 
+    +quantity_input_rect : Rect 
+    +graph_area : Rect 
+    +message : str 
+    +message_color : tuple 
+    +message_timer : float 
+    +MESSAGE_DURATION : int 
+    +scaled_point(point)
+    +scaled_rect(rect)
+    +blit(surface, position)
+    +draw_rect(color, rect, width, border_radius)
+    +draw_stock_list()
+    +draw_graph()
+    +draw_portfolio_info()
+    +draw_trading_interface()
+    +set_message(text, color)
+    +display_message()
+    +handle_click(pos)
+    +execute_transaction()
+    +run()
+  }
+  StockTradingGame *-- "8" Stock
+  StockTradingGame *-- "1" Portfolio
+  StockTradingGame *-- "1" GraphRenderer
+  Portfolio ..> Stock : uses
+  GraphRenderer ..> Stock : uses
+```
+
+### Sequence Diagram
+
+``` mermaid
+sequenceDiagram
+  actor Player
+  participant G as StockTradingGame
+  participant P as Portfolio
+  Player->>G: press Enter in quantity box
+  G->>G: execute_transaction()
+  alt quantity empty or zero
+    G->>G: set_message(error)
+  else BUY mode
+    G->>P: buy_stock(stock, quantity)
+    P-->>G: True or False
+    G->>G: set_message(result)
+  else SELL mode
+    G->>P: sell_stock(stock, quantity)
+    P-->>G: True or False
+    G->>G: set_message(result)
+  end
+```
+
+### Activity Diagram
+``` mermaid
+flowchart TD
+  S(( )) --> E[Handle events]
+  E --> U[Call update_price on each stock]
+  U --> D[Draw stock list, graph, portfolio, trading panel, message]
+  D --> F[Flip display, tick clock, yield to asyncio]
+  F --> R{is running?}
+  R -- yes --> E
+  R -- no --> Q[pygame.quit]
+  Q --> X((( )))
+```
+
 ## References
 
 These official references document the Python and Pygame APIs used by the project. The simulation formulas and chart calculations are implemented in this project as described above.
@@ -97,5 +227,5 @@ These official references document the Python and Pygame APIs used by the projec
 
 ## Project links
 
-- [Source repository](https://github.com/Yhoqw/Stonks_trader)
+- [Source repository](https://github.com/Yhoqw/Stonks_trader) <- This is here because this md file is also the md file tied to my obsidian for notes on this project
 - [Game page](https://cluster.itch.io/stonk-trader)
